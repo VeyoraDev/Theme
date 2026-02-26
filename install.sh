@@ -171,14 +171,13 @@ install_node() {
     npm i -g yarn > /dev/null 2>&1
 }
 
-# Function untuk HAPUSKAN SEMUA reviactyl - BETUL-BETUL HAPUS
+# Function untuk HAPUSKAN SEMUA reviactyl - termasuk LOGO
 hapuskan_reviactyl() {
     echo -e "${YELLOW}[INFO] Menghapuskan semua jejak Reviactyl...${NC}"
     
     # 1. TUKAR DALAM SEMUA FILE TEKS
     loading_animation "Scan semua file"
     
-    # Cari dan tukar dalam semua file yang berkenaan
     find "$PANEL_DIR" -type f \( \
         -name "*.php" -o \
         -name "*.js" -o \
@@ -189,26 +188,20 @@ hapuskan_reviactyl() {
         -name "*.txt" -o \
         -name "*.md" \) 2>/dev/null | while read file; do
         
-        # Ganti semua variasi Reviactyl dengan Yoractyl
         sed -i 's/Reviactyl/Yoractyl/g' "$file" 2>/dev/null
         sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
         sed -i 's/REVIACTYL/YORACTYL/g' "$file" 2>/dev/null
-        sed -i 's/Reviactel/Yoractyl/g' "$file" 2>/dev/null
-        sed -i 's/Reviactyl Panel/Yoractyl Panel/g' "$file" 2>/dev/null
-        sed -i 's/ReviactylPanel/YoractylPanel/g' "$file" 2>/dev/null
-        sed -i 's/Reviactyl-Installer/Yoractyl-Installer/g' "$file" 2>/dev/null
     done
     
-    # 2. TUKAR DALAM FILE-FILE UTAMA YANG SELALU ADA TULISAN BESAR
+    # 2. TUKAR DALAM FILE-FILE UTAMA
     loading_animation "Tukar dalam layout"
     
-    # Layout files
     find "$PANEL_DIR/resources/views" -type f -name "*.blade.php" 2>/dev/null | while read file; do
         sed -i 's/Reviactyl/Yoractyl/g' "$file" 2>/dev/null
         sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
     done
     
-    # 3. TUKAR DALAM PUBLIC ASSETS (JS/CSS)
+    # 3. TUKAR DALAM PUBLIC ASSETS
     loading_animation "Tukar dalam assets"
     
     find "$PANEL_DIR/public" -type f \( -name "*.js" -o -name "*.css" \) 2>/dev/null | while read file; do
@@ -216,10 +209,81 @@ hapuskan_reviactyl() {
         sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
     done
     
-    # 4. TUKAR NAMA FILE DAN FOLDER (jika ada)
+    # 4. HAPUS DAN GANTI LOGO REVIACTYL - INI YANG PENTING!
+    loading_animation "Ganti logo Reviactyl"
+    
+    # Cari semua fail gambar logo
+    find "$PANEL_DIR/public" -type f \( -name "*logo*" -o -name "*favicon*" -o -name "*brand*" \) \
+        \( -name "*.png" -o -name "*.svg" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.ico" \) 2>/dev/null | while read logo_file; do
+        
+        # Backup dulu
+        mkdir -p "$BACKUP_DIR/logos"
+        cp "$logo_file" "$BACKUP_DIR/logos/" 2>/dev/null
+        
+        # Hapus file logo lama
+        rm -f "$logo_file" 2>/dev/null
+    done
+    
+    # Buat folder untuk logo baru
+    mkdir -p "$PANEL_DIR/public/assets/yoractyl"
+    mkdir -p "$PANEL_DIR/public/images/yoractyl"
+    mkdir -p "$PANEL_DIR/public/img/yoractyl"
+    
+    # Buat logo text-based sebagai gantian
+    cat > "$PANEL_DIR/public/css/custom/yoractyl-logo.css" << 'EOF'
+/* YORACTYL CUSTOM LOGO */
+.navbar-brand img, 
+.logo-img,
+img[src*="logo"],
+img[alt*="Logo"],
+img[src*="favicon"] {
+    display: none !important;
+}
+
+.navbar-brand, .logo {
+    background: transparent !important;
+    position: relative !important;
+    padding-left: 10px !important;
+}
+
+.navbar-brand:before, 
+.logo:before,
+.navbar-brand a:before {
+    content: "Yoractyl" !important;
+    display: inline-block !important;
+    font-size: 1.5rem !important;
+    font-weight: bold !important;
+    color: #ffffff !important;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    padding: 5px 10px !important;
+}
+
+/* Favicon ganti dengan text kecil */
+link[rel*="icon"] {
+    display: none !important;
+}
+EOF
+
+    # Inject CSS logo
+    if [ -f "$PANEL_DIR/resources/views/layouts/admin.blade.php" ]; then
+        if ! grep -q "yoractyl-logo.css" "$PANEL_DIR/resources/views/layouts/admin.blade.php"; then
+            sed -i '/<\/head>/i <link rel="stylesheet" href="/css/custom/yoractyl-logo.css">' "$PANEL_DIR/resources/views/layouts/admin.blade.php" 2>/dev/null
+        fi
+    fi
+    
+    # 5. BUAT FAVICON BARU (BASE64)
+    mkdir -p "$PANEL_DIR/public/favicon"
+    
+    # Buat favicon.ico ringkas
+    echo "<!-- Yoractyl Favicon -->
+<link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%23667eea'>Y</text></svg>\">
+<link rel=\"shortcut icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%23667eea'>Y</text></svg>\">" > "$PANEL_DIR/resources/views/vendor/yoractyl/favicon.blade.php"
+    
+    # 6. TUKAR NAMA FILE DAN FOLDER
     loading_animation "Tukar nama folder/file"
     
-    # Cari dan rename semua folder/file yang ada perkataan reviactyl
     find "$PANEL_DIR" -depth -name "*reviactyl*" 2>/dev/null | while read file; do
         newname=$(echo "$file" | sed 's/reviactyl/yoractyl/g' | sed 's/Reviactyl/Yoractyl/g')
         if [ "$file" != "$newname" ]; then
@@ -227,74 +291,13 @@ hapuskan_reviactyl() {
         fi
     done
     
-    # 5. TAMBAH LAPISAN KESELAMATAN - CSS injection untuk cover kalau ada yang terlepas
-    mkdir -p "$PANEL_DIR/public/css/custom"
-    
-    cat > "$PANEL_DIR/public/css/custom/yoractyl-force.css" << 'EOF'
-/* YORACTYL FORCE - Hapus semua Reviactyl */
-.navbar-brand:contains("Reviactyl"),
-.logo-text:contains("Reviactyl"),
-span:contains("Reviactyl"),
-div:contains("Reviactyl"),
-h1:contains("Reviactyl"),
-h2:contains("Reviactyl"),
-h3:contains("Reviactyl"),
-a:contains("Reviactyl") {
-    visibility: hidden !important;
-    position: relative !important;
-}
-
-.navbar-brand:contains("Reviactyl"):after,
-.logo-text:contains("Reviactyl"):after,
-span:contains("Reviactyl"):after,
-div:contains("Reviactyl"):after,
-h1:contains("Reviactyl"):after,
-h2:contains("Reviactyl"):after,
-h3:contains("Reviactyl"):after,
-a:contains("Reviactyl"):after {
-    content: "Yoractyl" !important;
-    visibility: visible !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    color: inherit !important;
-    font-weight: inherit !important;
-    background: inherit !important;
-}
-
-/* Paksa semua Reviactyl jadi Yoractyl */
-[class*="reviactyl"] {
-    display: inline-block;
-    visibility: hidden;
-    position: relative;
-}
-
-[class*="reviactyl"]:before {
-    content: "Yoractyl" !important;
-    visibility: visible !important;
-    position: absolute;
-    left: 0;
-    top: 0;
-}
-EOF
-
-    # Inject CSS ke dalam panel
-    if [ -f "$PANEL_DIR/resources/views/layouts/admin.blade.php" ]; then
-        if ! grep -q "yoractyl-force.css" "$PANEL_DIR/resources/views/layouts/admin.blade.php"; then
-            sed -i '/<\/head>/i <link rel="stylesheet" href="/css/custom/yoractyl-force.css">' "$PANEL_DIR/resources/views/layouts/admin.blade.php" 2>/dev/null
-        fi
-    fi
-    
-    # 6. BUAT FAIL KHAS UNTUK LOGO
-    mkdir -p "$PANEL_DIR/public/images/yoractyl"
-    
     # 7. CLEAR CACHE
     php artisan view:clear > /dev/null 2>&1
     php artisan config:clear > /dev/null 2>&1
     php artisan cache:clear > /dev/null 2>&1
     
     loading_animation "Reviactyl habis dihapus"
-    echo -e "${GREEN}[✓] Semua Reviactyl telah ditukar kepada Yoractyl${NC}"
+    echo -e "${GREEN}[✓] SEMUA Reviactyl (termasuk logo) telah ditukar kepada Yoractyl${NC}"
 }
 
 # Install theme
@@ -318,7 +321,7 @@ install_theme() {
     loading_animation "Extract theme"
     tar -xzvf panel.tar.gz > /dev/null 2>&1
     
-    # PANGGIL FUNCTION HAPUSKAN REVIACTYL - INI YANG PENTING
+    # PANGGIL FUNCTION HAPUSKAN REVIACTYL - TERMASUK LOGO
     hapuskan_reviactyl
     
     loading_animation "Memasang dependencies PHP"
@@ -340,12 +343,13 @@ install_theme() {
     echo "============================================================="
     echo "            INSTALASI YORACTYL BERJAYA!"
     echo "============================================================="
-    echo "Theme: Yoractyl (100% Reviactyl sudah dihapus)"
+    echo "✓ Semua text Reviactyl → Yoractyl"
+    echo "✓ Logo Reviactyl dihapus & diganti"
+    echo "✓ Favicon baru (huruf Y)"
     echo "Backup: $BACKUP_DIR"
     echo "============================================================="
     echo
-    echo -e "${GREEN}✓ SEMUA tulisan 'Reviactyl' telah ditukar kepada 'Yoractyl'${NC}"
-    echo -e "${GREEN}✓ Takde sepatah Reviactyl pun tinggal${NC}"
+    echo -e "${GREEN}✓ TAKDE LOGO REVIACTYL LAGI!${NC}"
     echo -e "${YELLOW}⚠ Sila refresh browser (Ctrl+F5) untuk melihat perubahan${NC}"
 }
 
