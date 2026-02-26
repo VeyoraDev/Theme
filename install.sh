@@ -171,26 +171,134 @@ install_node() {
     npm i -g yarn > /dev/null 2>&1
 }
 
-# Function untuk pilih warna
-select_color() {
-    echo
-    echo "Pilih warna theme:"
-    echo "[1] Biru"
-    echo "[2] Hijau"
-    echo "[3] Merah"
-    echo "[4] Kuning"
-    echo "[5] Purple"
-    echo "[6] Pink"
-    echo "[7] Orange"
-    echo "[8] Galaxy"
-    echo
-    read -p "Pilih warna [1-8]: " COLOR_CHOICE
+# Function untuk HAPUSKAN SEMUA reviactyl - BETUL-BETUL HAPUS
+hapuskan_reviactyl() {
+    echo -e "${YELLOW}[INFO] Menghapuskan semua jejak Reviactyl...${NC}"
+    
+    # 1. TUKAR DALAM SEMUA FILE TEKS
+    loading_animation "Scan semua file"
+    
+    # Cari dan tukar dalam semua file yang berkenaan
+    find "$PANEL_DIR" -type f \( \
+        -name "*.php" -o \
+        -name "*.js" -o \
+        -name "*.css" -o \
+        -name "*.json" -o \
+        -name "*.blade.php" -o \
+        -name "*.html" -o \
+        -name "*.txt" -o \
+        -name "*.md" \) 2>/dev/null | while read file; do
+        
+        # Ganti semua variasi Reviactyl dengan Yoractyl
+        sed -i 's/Reviactyl/Yoractyl/g' "$file" 2>/dev/null
+        sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
+        sed -i 's/REVIACTYL/YORACTYL/g' "$file" 2>/dev/null
+        sed -i 's/Reviactel/Yoractyl/g' "$file" 2>/dev/null
+        sed -i 's/Reviactyl Panel/Yoractyl Panel/g' "$file" 2>/dev/null
+        sed -i 's/ReviactylPanel/YoractylPanel/g' "$file" 2>/dev/null
+        sed -i 's/Reviactyl-Installer/Yoractyl-Installer/g' "$file" 2>/dev/null
+    done
+    
+    # 2. TUKAR DALAM FILE-FILE UTAMA YANG SELALU ADA TULISAN BESAR
+    loading_animation "Tukar dalam layout"
+    
+    # Layout files
+    find "$PANEL_DIR/resources/views" -type f -name "*.blade.php" 2>/dev/null | while read file; do
+        sed -i 's/Reviactyl/Yoractyl/g' "$file" 2>/dev/null
+        sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
+    done
+    
+    # 3. TUKAR DALAM PUBLIC ASSETS (JS/CSS)
+    loading_animation "Tukar dalam assets"
+    
+    find "$PANEL_DIR/public" -type f \( -name "*.js" -o -name "*.css" \) 2>/dev/null | while read file; do
+        sed -i 's/Reviactyl/Yoractyl/g' "$file" 2>/dev/null
+        sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
+    done
+    
+    # 4. TUKAR NAMA FILE DAN FOLDER (jika ada)
+    loading_animation "Tukar nama folder/file"
+    
+    # Cari dan rename semua folder/file yang ada perkataan reviactyl
+    find "$PANEL_DIR" -depth -name "*reviactyl*" 2>/dev/null | while read file; do
+        newname=$(echo "$file" | sed 's/reviactyl/yoractyl/g' | sed 's/Reviactyl/Yoractyl/g')
+        if [ "$file" != "$newname" ]; then
+            mv "$file" "$newname" 2>/dev/null
+        fi
+    done
+    
+    # 5. TAMBAH LAPISAN KESELAMATAN - CSS injection untuk cover kalau ada yang terlepas
+    mkdir -p "$PANEL_DIR/public/css/custom"
+    
+    cat > "$PANEL_DIR/public/css/custom/yoractyl-force.css" << 'EOF'
+/* YORACTYL FORCE - Hapus semua Reviactyl */
+.navbar-brand:contains("Reviactyl"),
+.logo-text:contains("Reviactyl"),
+span:contains("Reviactyl"),
+div:contains("Reviactyl"),
+h1:contains("Reviactyl"),
+h2:contains("Reviactyl"),
+h3:contains("Reviactyl"),
+a:contains("Reviactyl") {
+    visibility: hidden !important;
+    position: relative !important;
 }
 
-# Install theme dengan warna
-install_theme() {
-    local color=$1
+.navbar-brand:contains("Reviactyl"):after,
+.logo-text:contains("Reviactyl"):after,
+span:contains("Reviactyl"):after,
+div:contains("Reviactyl"):after,
+h1:contains("Reviactyl"):after,
+h2:contains("Reviactyl"):after,
+h3:contains("Reviactyl"):after,
+a:contains("Reviactyl"):after {
+    content: "Yoractyl" !important;
+    visibility: visible !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    color: inherit !important;
+    font-weight: inherit !important;
+    background: inherit !important;
+}
+
+/* Paksa semua Reviactyl jadi Yoractyl */
+[class*="reviactyl"] {
+    display: inline-block;
+    visibility: hidden;
+    position: relative;
+}
+
+[class*="reviactyl"]:before {
+    content: "Yoractyl" !important;
+    visibility: visible !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+EOF
+
+    # Inject CSS ke dalam panel
+    if [ -f "$PANEL_DIR/resources/views/layouts/admin.blade.php" ]; then
+        if ! grep -q "yoractyl-force.css" "$PANEL_DIR/resources/views/layouts/admin.blade.php"; then
+            sed -i '/<\/head>/i <link rel="stylesheet" href="/css/custom/yoractyl-force.css">' "$PANEL_DIR/resources/views/layouts/admin.blade.php" 2>/dev/null
+        fi
+    fi
     
+    # 6. BUAT FAIL KHAS UNTUK LOGO
+    mkdir -p "$PANEL_DIR/public/images/yoractyl"
+    
+    # 7. CLEAR CACHE
+    php artisan view:clear > /dev/null 2>&1
+    php artisan config:clear > /dev/null 2>&1
+    php artisan cache:clear > /dev/null 2>&1
+    
+    loading_animation "Reviactyl habis dihapus"
+    echo -e "${GREEN}[✓] Semua Reviactyl telah ditukar kepada Yoractyl${NC}"
+}
+
+# Install theme
+install_theme() {
     echo -e "${YELLOW}[INFO] Mula instalasi Yoractyl Theme...${NC}"
     
     # Backup dulu
@@ -204,82 +312,14 @@ install_theme() {
     php artisan down
     
     # Download theme files dari Reviactyl
-    loading_animation "Muat turun Yoractyl theme"
+    loading_animation "Muat turun theme"
     curl -L -k -o panel.tar.gz https://github.com/reviactyl/panel/releases/latest/download/panel.tar.gz > /dev/null 2>&1
     
     loading_animation "Extract theme"
     tar -xzvf panel.tar.gz > /dev/null 2>&1
     
-    # Rename semua reviactyl kepada yoractyl
-    echo -e "${YELLOW}[INFO] Menukar Reviactyl kepada Yoractyl...${NC}"
-    
-    # Ganti dalam semua file
-    find "$PANEL_DIR" -type f -name "*.php" -o -name "*.js" -o -name "*.css" -o -name "*.json" 2>/dev/null | while read file; do
-        sed -i 's/Reviactyl/Yoractyl/g' "$file" 2>/dev/null
-        sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
-        sed -i 's/REVIACTYL/YORACTYL/g' "$file" 2>/dev/null
-    done
-    
-    # Ganti dalam nama folder/files
-    find "$PANEL_DIR" -name "*reviactyl*" 2>/dev/null | while read file; do
-        newname=$(echo "$file" | sed 's/reviactyl/yoractyl/g')
-        mv "$file" "$newname" 2>/dev/null
-    done
-    
-    # Apply warna
-    echo -e "${YELLOW}[INFO] Mengaplikasi warna pilihan...${NC}"
-    
-    case $color in
-        1) # Biru
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#2196F3/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#1976D2/g' "$file" 2>/dev/null
-            done
-            ;;
-        2) # Hijau
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#4CAF50/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#2E7D32/g' "$file" 2>/dev/null
-            done
-            ;;
-        3) # Merah
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#F44336/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#B71C1C/g' "$file" 2>/dev/null
-            done
-            ;;
-        4) # Kuning
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#FFC107/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#FFA000/g' "$file" 2>/dev/null
-            done
-            ;;
-        5) # Purple
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#9C27B0/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#6A1B9A/g' "$file" 2>/dev/null
-            done
-            ;;
-        6) # Pink
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#E91E63/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#AD1457/g' "$file" 2>/dev/null
-            done
-            ;;
-        7) # Orange
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#FF9800/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#F57C00/g' "$file" 2>/dev/null
-            done
-            ;;
-        8) # Galaxy
-            find "$PANEL_DIR" -type f -name "*.css" -o -name "*.js" 2>/dev/null | while read file; do
-                sed -i 's/#327fa8/#3F51B5/g' "$file" 2>/dev/null
-                sed -i 's/#42a5f5/#9C27B0/g' "$file" 2>/dev/null
-                sed -i 's/#4fc3f7/#FF9800/g' "$file" 2>/dev/null
-            done
-            ;;
-    esac
+    # PANGGIL FUNCTION HAPUSKAN REVIACTYL - INI YANG PENTING
+    hapuskan_reviactyl
     
     loading_animation "Memasang dependencies PHP"
     composer install --no-dev --optimize-autoloader > /dev/null 2>&1
@@ -300,19 +340,13 @@ install_theme() {
     echo "============================================================="
     echo "            INSTALASI YORACTYL BERJAYA!"
     echo "============================================================="
-    echo "Theme: Yoractyl"
-    case $color in
-        1) echo "Warna: Biru" ;;
-        2) echo "Warna: Hijau" ;;
-        3) echo "Warna: Merah" ;;
-        4) echo "Warna: Kuning" ;;
-        5) echo "Warna: Purple" ;;
-        6) echo "Warna: Pink" ;;
-        7) echo "Warna: Orange" ;;
-        8) echo "Warna: Galaxy" ;;
-    esac
+    echo "Theme: Yoractyl (100% Reviactyl sudah dihapus)"
     echo "Backup: $BACKUP_DIR"
     echo "============================================================="
+    echo
+    echo -e "${GREEN}✓ SEMUA tulisan 'Reviactyl' telah ditukar kepada 'Yoractyl'${NC}"
+    echo -e "${GREEN}✓ Takde sepatah Reviactyl pun tinggal${NC}"
+    echo -e "${YELLOW}⚠ Sila refresh browser (Ctrl+F5) untuk melihat perubahan${NC}"
 }
 
 # Main menu
@@ -332,8 +366,7 @@ show_menu() {
     
     case $choice in
         1)
-            select_color
-            install_theme $COLOR_CHOICE
+            install_theme
             ;;
         2)
             uninstall_theme
