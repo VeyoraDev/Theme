@@ -3,7 +3,7 @@
 # ===============================================
 #            YORACTYL PROJECT
 #     Pterodactyl Theme Installer
-#        Developed by ©Veyora
+#        Developed by VeyoraDev
 #        Telegram: @vdnox
 # ===============================================
 
@@ -41,8 +41,8 @@ loading_animation() {
 show_banner() {
     clear
     echo "============================================================="
-    echo "                     YoractyL Project"
-    echo "               Developed by ©Veyora"
+    echo "                     YORACTYL PROJECT"
+    echo "               Developed by VeyoraDev"
     echo "               Telegram: @vdnox"
     echo "============================================================="
     echo
@@ -71,12 +71,10 @@ backup_panel() {
     
     mkdir -p "$BACKUP_DIR"
     
-    # Backup files
     rsync -av --exclude 'storage' --exclude 'node_modules' --exclude '.git' \
           --exclude 'vendor' --exclude 'bootstrap/cache' \
           "$PANEL_DIR/" "$BACKUP_DIR/" > /dev/null 2>&1
     
-    # Backup .env
     if [ -f "$PANEL_DIR/.env" ]; then
         cp "$PANEL_DIR/.env" "$BACKUP_DIR/.env.backup"
     fi
@@ -100,10 +98,8 @@ restore_panel() {
     cd "$PANEL_DIR"
     php artisan down
     
-    # Restore files
     rsync -av "$LATEST_BACKUP/" "$PANEL_DIR/" > /dev/null 2>&1
     
-    # Restore .env
     if [ -f "$LATEST_BACKUP/.env.backup" ]; then
         cp "$LATEST_BACKUP/.env.backup" "$PANEL_DIR/.env"
     fi
@@ -132,7 +128,6 @@ uninstall_theme() {
     
     loading_animation "Mengembalikan ke original"
     
-    # Cari backup terbaru
     LATEST_BACKUP=$(ls -td /var/www/pterodactyl_backup_* 2>/dev/null | head -n1)
     
     if [ ! -z "$LATEST_BACKUP" ]; then
@@ -142,7 +137,6 @@ uninstall_theme() {
         fi
     fi
     
-    # Reset semua
     composer install --no-dev --optimize-autoloader > /dev/null 2>&1
     php artisan migrate --force > /dev/null 2>&1
     php artisan view:clear > /dev/null 2>&1
@@ -197,7 +191,7 @@ select_color() {
 install_theme() {
     local color=$1
     
-    echo -e "${YELLOW}[INFO] Mula instalasi theme YoractyL...${NC}"
+    echo -e "${YELLOW}[INFO] Mula instalasi Yoractyl Theme...${NC}"
     
     # Backup dulu
     backup_panel
@@ -209,12 +203,28 @@ install_theme() {
     cd "$PANEL_DIR"
     php artisan down
     
-    # Download theme files
-    loading_animation "Muat turun theme"
+    # Download theme files dari Reviactyl
+    loading_animation "Muat turun Yoractyl theme"
     curl -L -k -o panel.tar.gz https://github.com/reviactyl/panel/releases/latest/download/panel.tar.gz > /dev/null 2>&1
     
     loading_animation "Extract theme"
     tar -xzvf panel.tar.gz > /dev/null 2>&1
+    
+    # Rename semua reviactyl kepada yoractyl
+    echo -e "${YELLOW}[INFO] Menukar Reviactyl kepada Yoractyl...${NC}"
+    
+    # Ganti dalam semua file
+    find "$PANEL_DIR" -type f -name "*.php" -o -name "*.js" -o -name "*.css" -o -name "*.json" 2>/dev/null | while read file; do
+        sed -i 's/Reviactyl/Yoractyl/g' "$file" 2>/dev/null
+        sed -i 's/reviactyl/yoractyl/g' "$file" 2>/dev/null
+        sed -i 's/REVIACTYL/YORACTYL/g' "$file" 2>/dev/null
+    done
+    
+    # Ganti dalam nama folder/files
+    find "$PANEL_DIR" -name "*reviactyl*" 2>/dev/null | while read file; do
+        newname=$(echo "$file" | sed 's/reviactyl/yoractyl/g')
+        mv "$file" "$newname" 2>/dev/null
+    done
     
     # Apply warna
     echo -e "${YELLOW}[INFO] Mengaplikasi warna pilihan...${NC}"
@@ -288,9 +298,9 @@ install_theme() {
     
     echo
     echo "============================================================="
-    echo "            INSTALASI BERJAYA!"
+    echo "            INSTALASI YORACTYL BERJAYA!"
     echo "============================================================="
-    echo "Theme: YoractyL"
+    echo "Theme: Yoractyl"
     case $color in
         1) echo "Warna: Biru" ;;
         2) echo "Warna: Hijau" ;;
@@ -309,7 +319,7 @@ install_theme() {
 show_menu() {
     show_banner
     echo "============================================================="
-    echo "                     YoractyL Project"
+    echo "                     YORACTYL PROJECT"
     echo "============================================================="
     echo
     echo "Pilih option:"
@@ -332,7 +342,7 @@ show_menu() {
             restore_panel
             ;;
         4)
-            echo -e "${GREEN}Terima kasih menggunakan YoractyL Project!${NC}"
+            echo -e "${GREEN}Terima kasih menggunakan Yoractyl Project!${NC}"
             exit 0
             ;;
         *)
